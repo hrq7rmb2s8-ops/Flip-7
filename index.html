@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLIP 7 — Pass & Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Fraunces:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* DEZENTE NEUTRALE PALETTE - alle "Hintergrund"-Töne warmgrau/creme */
+    --bg-1: #F5EFE0;       /* heller cream */
+    --bg-2: #EDE4D0;       /* etwas dunkler */
+    --bg-3: #E0D4BC;       /* tiefer cream */
+    --paper: #FFFAF0;      /* fast weiß */
+    --paper-soft: #FAF3E3; /* leicht getönt */
+    --ink: #1F1A2E;        /* fast schwarz */
+    --ink-soft: #3D3654;   /* gedämpftes dunkelviolett */
+
+    /* dezente, warme Akzentfarben für nicht-Spieler-Elemente */
+    --warn: #B8534A;       /* gedämpftes Rot */
+    --good: #5B8C5A;       /* gedämpftes Grün */
+    --gold: #D4A847;       /* warmes Gold */
+    --gold-soft: #E8C475;
+
+    --shadow: 5px 5px 0 var(--ink);
+    --shadow-sm: 3px 3px 0 var(--ink);
+    --shadow-xs: 2px 2px 0 var(--ink);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow-x: hidden; }
+  body {
+    font-family: 'Fraunces', serif;
+    background: var(--bg-1);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 10px;
+    position: relative;
+  }
+  /* dezente Paper-Texture */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(212, 168, 71, 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(184, 83, 74, 0.04) 0%, transparent 50%),
+      repeating-linear-gradient(45deg, rgba(31, 26, 46, 0.015) 0 2px, transparent 2px 8px);
+    pointer-events: none; z-index: 0;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .logo {
+    font-family: 'Bungee', cursive;
+    font-size: clamp(2.6rem, 7vw, 4.2rem);
+    letter-spacing: -0.02em; color: var(--ink);
+    text-shadow: 4px 4px 0 var(--gold);
+    transform: rotate(-2deg); line-height: 0.9;
+  }
+  .logo span { color: var(--warn); }
+  .header-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .btn {
+    font-family: 'Bungee', cursive;
+    font-size: 0.75rem; padding: 8px 14px;
+    background: var(--paper); color: var(--ink);
+    border: 2.5px solid var(--ink); box-shadow: var(--shadow-xs);
+    cursor: pointer; transition: transform 0.1s, box-shadow 0.1s;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    border-radius: 4px;
+  }
+  .btn:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); }
+  .btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* HIT BUTTON - der einzige farbige (rote) Button */
+  .btn-hit {
+    font-family: 'Bungee', cursive;
+    font-size: 1.05rem;
+    padding: 16px 28px;
+    background: radial-gradient(circle at 50% 0%, #D87065 0%, var(--warn) 60%, #8A3A33 100%);
+    color: var(--paper);
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    position: relative;
+    box-shadow:
+      var(--shadow),
+      0 0 22px rgba(184, 83, 74, 0.5),
+      inset 0 2px 6px rgba(255,255,255,0.3),
+      inset 0 -3px 8px rgba(0,0,0,0.25);
+    animation: hitPulse 1.6s ease-in-out infinite;
+    overflow: hidden;
+  }
+  .btn-hit::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 50%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    animation: shine 2.8s ease-in-out infinite;
+  }
+  @keyframes shine { 0% { left: -100%; } 50%, 100% { left: 200%; } }
+  @keyframes hitPulse {
+    0%, 100% { box-shadow: var(--shadow), 0 0 22px rgba(184,83,74,0.5), inset 0 2px 6px rgba(255,255,255,0.3), inset 0 -3px 8px rgba(0,0,0,0.25); }
+    50% { box-shadow: var(--shadow), 0 0 40px rgba(184,83,74,0.8), inset 0 2px 6px rgba(255,255,255,0.4), inset 0 -3px 8px rgba(0,0,0,0.25); }
+  }
+  .btn-hit:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); filter: brightness(1.1); }
+  .btn-hit:active:not(:disabled) { transform: scale(0.97); }
+  .btn-hit:disabled { animation: none; opacity: 0.4; filter: grayscale(0.4); cursor: not-allowed; }
+
+  .btn-stay {
+    font-family: 'Bungee', cursive;
+    font-size: 0.8rem;
+    padding: 16px 20px;
+    background: rgba(255,255,255,0.08);
+    color: var(--paper);
+    border: 2.5px solid var(--paper);
+    border-radius: 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.15s;
+  }
+  .btn-stay:hover:not(:disabled) {
+    background: var(--paper); color: var(--ink);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--gold);
+  }
+  .btn-stay:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* INFO BAR - alle in dezenten Tönen */
+  .info-bar {
+    display: flex; gap: 6px; margin-bottom: 10px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .info-pill {
+    background: var(--paper);
+    color: var(--ink);
+    padding: 5px 11px;
+    border: 2px solid var(--ink);
+    font-family: 'Bungee', cursive; font-size: 0.7rem;
+    box-shadow: var(--shadow-xs);
+    text-transform: uppercase;
+    border-radius: 4px;
+  }
+
+  /* ACTION ZONE */
+  .action-zone {
+    background: linear-gradient(180deg, var(--ink-soft) 0%, var(--ink) 100%);
+    border: 2.5px solid var(--ink);
+    box-shadow: var(--shadow);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: center;
+    position: relative;
+  }
+  /* dekorativer Goldstrich unter der Action-Zone für klare Trennung */
+  .action-zone::after {
+    content: '';
+    position: absolute;
+    bottom: -14px; left: 50%;
+    transform: translateX(-50%);
+    width: 60px; height: 4px;
+    background: var(--gold);
+    border-radius: 2px;
+  }
+  .turn-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .who-row { display: flex; align-items: center; gap: 10px; }
+  .who-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem; font-weight: 700;
+    color: var(--gold); opacity: 0.85;
+    text-transform: uppercase; letter-spacing: 0.15em;
+  }
+  .who-name {
+    font-family: 'Bungee', cursive;
+    font-size: 1.3rem;
+    margin-top: 3px;
+    color: var(--paper);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .stat-mini {
+    display: flex; flex-direction: column; line-height: 1.1;
+    padding: 4px 9px;
+    background: rgba(255,255,255,0.1);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    border-radius: 5px;
+    color: var(--paper);
+  }
+  .stat-mini .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.5rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    opacity: 0.7;
+    font-weight: 700;
+  }
+  .stat-mini .val {
+    font-family: 'Bungee', cursive;
+    font-size: 0.95rem;
+  }
+  .stat-mini.risk.high {
+    background: var(--warn);
+    color: var(--paper);
+    border-color: var(--warn);
+    animation: dangerPulse 0.8s infinite;
+  }
+  .stat-mini.sc {
+    background: rgba(91, 140, 90, 0.4);
+    border-color: var(--good);
+  }
+  .active-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bungee', cursive;
+    font-size: 1.1rem;
+    color: var(--paper);
+    flex-shrink: 0;
+    border: 2.5px solid var(--ink);
+    box-shadow: var(--shadow-xs);
+  }
+  .who-text { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
+  .turn-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  @keyframes dangerPulse { 50% { opacity: 0.6; } }
+
+  .action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* TABLEAU */
+  .tableau {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+
+  /* PLAYER CARD - dezent in Default-State, farbig wenn aktiv */
+  .player-card {
+    --p-color: #999;
+    background: var(--paper);
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 10px 12px;
+    position: relative;
+    transition: all 0.3s;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  /* farbiger Akzentstreifen oben - das einzige Farbsignal im Default */
+  .player-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: var(--p-color);
+  }
+  /* AKTIVER SPIELER: komplette Spielerfarbe als Hintergrund */
+  .player-card.active {
+    background: var(--p-color);
+    border-color: var(--ink);
+    box-shadow:
+      5px 5px 0 var(--ink),
+      0 0 25px var(--p-color),
+      0 0 50px color-mix(in srgb, var(--p-color) 35%, transparent);
+    animation: activeBreath 2s ease-in-out infinite;
+  }
+  .player-card.active .player-name { color: var(--paper); text-shadow: 2px 2px 0 rgba(0,0,0,0.4); }
+  .player-card.active .player-progress { color: var(--paper); opacity: 0.85; }
+  .player-card.active .player-avatar { background: var(--paper); color: var(--ink); }
+  .player-card.active .card-zone.empty { color: rgba(255,255,255,0.7); }
+  .player-card.active .flip7-bar { background: rgba(0,0,0,0.25); }
+  @keyframes activeBreath {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .player-card.busted {
+    filter: grayscale(0.7);
+    opacity: 0.55;
+  }
+  .player-card.busted::after {
+    content: 'BUST';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) rotate(-15deg);
+    font-family: 'Bungee Shade', cursive;
+    font-size: 2.4rem;
+    color: var(--warn);
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.85;
+  }
+  .player-card.stayed {
+    background: #C8E6D0;
+    border-color: #4A8060;
+    filter: none;
+  }
+  .player-card.stayed::after {
+    content: 'STAY';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) rotate(-12deg);
+    font-family: 'Bungee Shade', cursive;
+    font-size: 2.6rem;
+    color: #2E6A45;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.9;
+    letter-spacing: 0.05em;
+  }
+  .player-card.stayed .player-name { color: #2E6A45; }
+  .player-card.frozen { background: #E0E8EE; }
+  .player-card.frozen::after {
+    content: '❄';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 3.5rem;
+    color: #6B89A5;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.3;
+  }
+
+  /* Player Head */
+  .player-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 2;
+    margin-top: 2px;
+  }
+  .player-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--p-color);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bungee', cursive;
+    font-size: 1.05rem;
+    color: var(--paper);
+    flex-shrink: 0;
+    border: 2.5px solid var(--ink);
+    box-shadow: var(--shadow-xs);
+  }
+  .player-name-block { min-width: 0; line-height: 1; }
+  .player-name {
+    font-family: 'Bungee', cursive;
+    font-size: 1rem;
+    color: var(--ink);
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .player-progress {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 700;
+    opacity: 0.55;
+    margin-top: 3px;
+  }
+  .player-scores {
+    display: flex;
+    align-items: stretch;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: var(--shadow-xs);
+  }
+  .score-box {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 4px 9px;
+    line-height: 1;
+  }
+  .score-box .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.48rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0.75;
+    margin-bottom: 2px;
+  }
+  .score-box .val {
+    font-family: 'Bungee', cursive;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .score-box.total { background: var(--ink); color: var(--paper); }
+  .score-box.round {
+    background: var(--gold);
+    color: var(--ink);
+    border-left: 2px solid var(--ink);
+  }
+  .score-box.round.zero { background: var(--paper); opacity: 0.5; }
+  /* Aktiver Spieler: Scores invertiert sodass sie auf Spielerfarben lesbar bleiben */
+  .player-card.active .score-box.total { background: var(--paper); color: var(--ink); }
+  .player-card.active .score-box.round { background: var(--gold); color: var(--ink); }
+
+  .sc-badge {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: var(--good);
+    color: var(--paper);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--ink);
+    font-size: 0.8rem;
+    z-index: 4;
+    box-shadow: var(--shadow-xs);
+  }
+
+  /* CARD ZONE */
+  .card-zone {
+    position: relative;
+    z-index: 2;
+    min-height: 64px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .card-zone.empty {
+    justify-content: center;
+    color: rgba(0,0,0,0.3);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .card-zone.empty::before { content: '— FLIP zum Starten —'; }
+
+  /* CARDS — DEZENT in warmen Cremetönen, nur Zahl differenziert */
+  .card {
+    width: 42px; height: 60px;
+    border-radius: 6px;
+    border: 2.5px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bungee', cursive;
+    font-size: 1.4rem;
+    position: relative;
+    user-select: none;
+    flex-shrink: 0;
+    color: var(--ink);
+    background: var(--paper);
+    box-shadow:
+      var(--shadow-xs),
+      inset 0 2px 4px rgba(255,255,255,0.6),
+      inset 0 -2px 4px rgba(0,0,0,0.08);
+  }
+  /* alle Zahlenkarten in subtilen warmen Tönen, kein wilder Farbmix */
+  .card.num-0 { background: linear-gradient(180deg, #F0E6D2 0%, #D4C5A5 100%); }
+  .card.num-1 { background: linear-gradient(180deg, #F5E8DD 0%, #DCC4B0 100%); }
+  .card.num-2 { background: linear-gradient(180deg, #F0E5D8 0%, #D8C3A8 100%); }
+  .card.num-3 { background: linear-gradient(180deg, #EBE0D2 0%, #D2BFA2 100%); }
+  .card.num-4 { background: linear-gradient(180deg, #F5EAD5 0%, #DEC8A0 100%); }
+  .card.num-5 { background: linear-gradient(180deg, #F0E2C8 0%, #D6C094 100%); }
+  .card.num-6 { background: linear-gradient(180deg, #EBDFCC 0%, #D2BC9C 100%); }
+  .card.num-7 {
+    background: linear-gradient(180deg, #FFE9A8 0%, var(--gold) 60%, #B88534 100%);
+    box-shadow:
+      var(--shadow-xs),
+      0 0 14px rgba(212, 168, 71, 0.6),
+      inset 0 2px 4px rgba(255,255,255,0.6),
+      inset 0 -2px 4px rgba(0,0,0,0.1);
+  }
+  .card.num-7:not(.just-drawn) {
+    animation: sevenGlow 1.8s ease-in-out infinite;
+  }
+  @keyframes sevenGlow {
+    0%, 100% { box-shadow: var(--shadow-xs), 0 0 14px rgba(212,168,71,0.6), inset 0 2px 4px rgba(255,255,255,0.6), inset 0 -2px 4px rgba(0,0,0,0.1); }
+    50% { box-shadow: var(--shadow-xs), 0 0 24px rgba(212,168,71,0.95), inset 0 2px 4px rgba(255,255,255,0.7), inset 0 -2px 4px rgba(0,0,0,0.1); }
+  }
+  .card.num-8 { background: linear-gradient(180deg, #F0E0CC 0%, #D6BC94 100%); }
+  .card.num-9 { background: linear-gradient(180deg, #EBDDC8 0%, #D2B894 100%); }
+  .card.num-10 { background: linear-gradient(180deg, #F0E2C0 0%, #D6B884 100%); font-size: 1.1rem; }
+  .card.num-11 { background: linear-gradient(180deg, #EBDCC0 0%, #D2B488 100%); font-size: 1.1rem; }
+  .card.num-12 { background: linear-gradient(180deg, #E8D8BC 0%, #CFB484 100%); font-size: 1.1rem; }
+
+  /* Spezialkarten dezent unterscheidbar — dunkler Ink-Ton */
+  .card.mod {
+    background: linear-gradient(180deg, #4A4360 0%, var(--ink-soft) 100%);
+    color: var(--paper);
+    font-size: 0.9rem;
+  }
+  .card.mod.mult {
+    background: linear-gradient(180deg, #C0635A 0%, var(--warn) 100%);
+  }
+  .card.action {
+    background: linear-gradient(180deg, #6B7B8E 0%, #4A5A6E 100%);
+    color: var(--paper);
+    font-size: 0.48rem;
+    padding: 4px;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .card.action.second {
+    background: linear-gradient(180deg, #7BA67A 0%, var(--good) 100%);
+  }
+
+  .divider {
+    width: 2px; height: 40px;
+    background: var(--ink);
+    opacity: 0.25;
+    margin: 0 3px;
+    flex-shrink: 0;
+    border-radius: 1px;
+  }
+
+  /* Just-drawn aftermath: Goldring kurz aufblitzen */
+  .card.just-drawn {
+    animation: drawnAftermath 1.2s ease-out;
+    z-index: 3;
+  }
+  @keyframes drawnAftermath {
+    0% {
+      box-shadow: 0 0 0 4px var(--gold), 0 0 30px var(--gold);
+      transform: scale(1.05);
+    }
+    100% {
+      box-shadow:
+        var(--shadow-xs),
+        inset 0 2px 4px rgba(255,255,255,0.6),
+        inset 0 -2px 4px rgba(0,0,0,0.08);
+      transform: scale(1);
+    }
+  }
+
+  /* Flip-7 Progress Bar */
+  .flip7-bar {
+    position: relative;
+    height: 5px;
+    background: rgba(0,0,0,0.1);
+    border-radius: 3px;
+    margin-top: 6px;
+    overflow: hidden;
+    z-index: 2;
+    border: 1.5px solid var(--ink);
+  }
+  .flip7-bar-fill {
+    position: absolute;
+    left: 0; top: 0;
+    height: 100%;
+    background: linear-gradient(90deg, var(--bg-3), var(--gold), var(--warn));
+    transition: width 0.4s ease-out;
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  /* ═══════════════════════════════════════
+     REVEAL ANIMATION — clean scale-flip (no 3D backface issues)
+     ═══════════════════════════════════════ */
+  .reveal-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+    pointer-events: none;
+  }
+  .reveal-overlay.show { display: flex; }
+  .reveal-overlay::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.2) 60%, rgba(0,0,0,0.05) 100%);
+    animation: backdropFade 900ms ease-out forwards;
+  }
+  @keyframes backdropFade {
+    0% { opacity: 0; }
+    20%, 80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Wrapper steuert Position; --reveal-color = Spielerfarbe */
+  .reveal-stage {
+    position: relative;
+    width: 220px;
+    height: 310px;
+    --reveal-color: var(--gold);
+    filter:
+      drop-shadow(0 0 25px var(--reveal-color))
+      drop-shadow(0 0 50px var(--reveal-color));
+    animation: stagePos 900ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+  }
+  @keyframes stagePos {
+    /* Drop-in (0-22%) */
+    0%   { transform: translateY(-180px) rotate(-12deg) scale(0.6); opacity: 0; }
+    22%  { transform: translateY(8px) rotate(2deg) scale(1.02); opacity: 1; }
+    30%  { transform: translateY(0) rotate(0) scale(1); }
+    /* Hold während des Flips (30-78%) — Karte ruht, nur scale-X läuft */
+    78%  { transform: translateY(0) rotate(0) scale(1); opacity: 1; }
+    /* Pop + Shrink-out */
+    86%  { transform: translateY(-6px) rotate(0) scale(1.12); opacity: 1; }
+    100% { transform: translateY(0) rotate(0) scale(0.82); opacity: 0; }
+  }
+
+  /* Die Face — scale-X-Flip ohne 3D, ohne Wackeln */
+  .reveal-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    border: 5px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow:
+      0 16px 35px rgba(0,0,0,0.4),
+      inset 0 4px 10px rgba(255,255,255,0.35),
+      inset 0 -4px 10px rgba(0,0,0,0.15);
+    /* Start: Rückseite (FLIP7 Logo) */
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255,255,255,0.15) 0%, transparent 50%),
+      repeating-linear-gradient(45deg, var(--ink) 0 12px, var(--ink-soft) 12px 24px);
+    animation: faceFlip 900ms cubic-bezier(0.5, 0, 0.5, 1) forwards;
+  }
+  /* Flip nimmt 30-78% der Zeit ein = 576ms reine Flip-Dauer */
+  @keyframes faceFlip {
+    0%, 30% { transform: scaleX(1); }     /* Rückseite stabil */
+    50% { transform: scaleX(0.02); }      /* mittendrin: unsichtbar */
+    78%, 100% { transform: scaleX(1); }   /* Vorderseite stabil */
+  }
+  /* Die .flipped Klasse wechselt den Hintergrund. Inhalt wird via JS exakt im scale=0-Moment gesetzt. */
+  .reveal-face.flipped {
+    background: var(--paper);
+  }
+
+  /* Logo auf der Rückseite */
+  .reveal-back-logo {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transform: rotate(-3deg);
+    opacity: 1;
+    transition: opacity 0.05s linear;
+  }
+  .reveal-face.flipped .reveal-back-logo { opacity: 0; }
+  .reveal-back-logo .l1 {
+    font-family: 'Bungee', cursive;
+    font-size: 3.4rem;
+    color: var(--gold);
+    text-shadow: 3px 3px 0 var(--warn);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+  }
+  .reveal-back-logo .l2 {
+    font-family: 'Bungee', cursive;
+    font-size: 4.6rem;
+    color: var(--warn);
+    text-shadow: 3px 3px 0 var(--gold);
+    line-height: 0.85;
+  }
+
+  /* Vorderseite-Inhalt (Zahl/Mod/Action) */
+  .reveal-face-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bungee', cursive;
+    color: var(--ink);
+    font-size: 7rem;
+    opacity: 0;
+    transition: opacity 0.05s linear;
+  }
+  .reveal-face.flipped .reveal-face-content { opacity: 1; }
+  .reveal-face.flipped.fc-mod .reveal-face-content { font-size: 4.5rem; color: var(--paper); }
+  .reveal-face.flipped.fc-action .reveal-face-content {
+    font-size: 2.2rem; color: var(--paper);
+    line-height: 1.05; text-align: center; padding: 14px;
+    flex-direction: column;
+  }
+  .reveal-face.flipped.fc-num-7 { background: linear-gradient(180deg, #FFE9A8 0%, var(--gold) 60%, #B88534 100%); }
+  /* Standard-Zahlkarten alle in einem warmen Cream, nur 7 highlighted */
+  .reveal-face.flipped.fc-num-0,
+  .reveal-face.flipped.fc-num-1,
+  .reveal-face.flipped.fc-num-2,
+  .reveal-face.flipped.fc-num-3,
+  .reveal-face.flipped.fc-num-4,
+  .reveal-face.flipped.fc-num-5,
+  .reveal-face.flipped.fc-num-6,
+  .reveal-face.flipped.fc-num-8,
+  .reveal-face.flipped.fc-num-9,
+  .reveal-face.flipped.fc-num-10,
+  .reveal-face.flipped.fc-num-11,
+  .reveal-face.flipped.fc-num-12 {
+    background: linear-gradient(180deg, #F5EAD5 0%, #DEC8A0 100%);
+  }
+  .reveal-face.flipped.fc-mod { background: linear-gradient(180deg, #4A4360 0%, var(--ink-soft) 100%); }
+  .reveal-face.flipped.fc-mod.fc-mult { background: linear-gradient(180deg, #C0635A 0%, var(--warn) 100%); }
+  .reveal-face.flipped.fc-action.fc-freeze { background: linear-gradient(180deg, #6B7B8E 0%, #4A5A6E 100%); }
+  .reveal-face.flipped.fc-action.fc-flip3 { background: linear-gradient(180deg, #C09060 0%, #8A6A40 100%); }
+  .reveal-face.flipped.fc-action.fc-second { background: linear-gradient(180deg, #7BA67A 0%, var(--good) 100%); }
+
+  /* MODAL */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(31, 26, 46, 0.7);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 8px 8px 0 var(--ink);
+    padding: 22px;
+    max-width: 520px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h2 {
+    font-family: 'Bungee', cursive;
+    margin-bottom: 12px;
+    color: var(--ink);
+    font-size: 1.4rem;
+  }
+  .modal p { margin-bottom: 10px; line-height: 1.5; }
+  .modal h3 { font-family: 'Bungee', cursive; margin: 14px 0 8px; color: var(--ink-soft); font-size: 0.9rem; }
+  .modal ul { margin-left: 20px; margin-bottom: 10px; }
+  .modal li { margin-bottom: 4px; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+  .setup-input { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .setup-input input {
+    flex: 1; min-width: 150px; padding: 12px;
+    border: 2.5px solid var(--ink); border-radius: 6px;
+    font-family: 'Fraunces', serif; font-size: 1rem;
+    background: var(--bg-1);
+  }
+  .player-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .player-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: var(--bg-2);
+    border: 2px solid var(--ink); border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+  }
+  .player-item .item-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Bungee', cursive; font-size: 0.85rem;
+    color: var(--paper);
+    margin-right: 8px;
+    border: 2px solid var(--ink);
+  }
+  .item-avatar.color-pick { cursor: pointer; transition: transform 0.15s; }
+  .item-avatar.color-pick:hover { transform: scale(1.15); }
+  .remove-btn {
+    background: var(--warn); color: var(--paper);
+    border: 2px solid var(--ink); padding: 4px 10px;
+    cursor: pointer; font-family: 'Bungee', cursive; font-size: 0.7rem;
+    border-radius: 4px;
+  }
+
+  .target-select { display: flex; gap: 8px; margin: 8px 0 16px; flex-wrap: wrap; }
+  .target-opt {
+    padding: 10px 16px; border: 2.5px solid var(--ink);
+    background: var(--paper); cursor: pointer;
+    font-family: 'Bungee', cursive; box-shadow: var(--shadow-xs);
+    border-radius: 6px;
+  }
+  .target-opt.sel { background: var(--ink); color: var(--paper); }
+
+  /* Color Picker Grid */
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 10px 0;
+  }
+  .color-swatch {
+    aspect-ratio: 1;
+    border: 2.5px solid var(--ink);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: var(--shadow-xs);
+    position: relative;
+  }
+  .color-swatch:hover:not(.used) {
+    transform: scale(1.1);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .color-swatch.used { cursor: not-allowed; opacity: 0.3; }
+  .color-swatch.used::after {
+    content: '✕';
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink); font-family: 'Bungee', cursive; font-size: 1.4rem;
+  }
+  .color-swatch.current {
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink);
+  }
+  .color-swatch.current::before {
+    content: '✓';
+    display: flex; align-items: center; justify-content: center;
+    color: var(--paper); font-family: 'Bungee', cursive; font-size: 1.5rem;
+    width: 100%; height: 100%;
+    text-shadow: 2px 2px 0 var(--ink);
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; top: 14px; left: 50%;
+    transform: translateX(-50%) translateY(-200%);
+    background: var(--ink); color: var(--paper);
+    padding: 12px 20px; font-family: 'Bungee', cursive;
+    border: 2.5px solid var(--paper);
+    box-shadow: 5px 5px 0 rgba(0,0,0,0.3);
+    border-radius: 8px;
+    z-index: 600;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 90vw; text-align: center;
+    font-size: 0.85rem;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.bust { background: var(--warn); color: var(--paper); }
+  .toast.flip7 {
+    background: var(--gold); color: var(--ink);
+    box-shadow: 5px 5px 0 rgba(0,0,0,0.3), 0 0 30px var(--gold);
+    animation: jackpot 0.6s ease-out;
+  }
+  @keyframes jackpot {
+    0% { transform: translateX(-50%) translateY(0) scale(0.5); }
+    50% { transform: translateX(-50%) translateY(0) scale(1.15); }
+    100% { transform: translateX(-50%) translateY(0) scale(1); }
+  }
+  .toast.win { background: var(--good); color: var(--paper); }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 600px) {
+    body { padding: 6px; }
+    .logo { font-size: 2.3rem; }
+    header { margin-bottom: 8px; }
+    .info-bar { gap: 5px; margin-bottom: 8px; }
+    .info-pill { font-size: 0.62rem; padding: 4px 8px; }
+
+    .action-zone {
+      grid-template-columns: 1fr;
+      padding: 10px 12px;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .action-btns {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 8px;
+    }
+    .btn-hit { font-size: 1rem; padding: 16px 18px; }
+    .btn-stay { font-size: 0.75rem; padding: 16px 14px; }
+    .who-name { font-size: 1.15rem; }
+    .active-avatar { width: 36px; height: 36px; font-size: 1rem; }
+    .stat-mini { padding: 4px 8px; }
+    .stat-mini .val { font-size: 0.85rem; }
+    .stat-mini .lbl { font-size: 0.48rem; }
+
+    .tableau { grid-template-columns: 1fr; gap: 8px; }
+    .player-card { padding: 10px 11px; }
+    .player-avatar { width: 34px; height: 34px; font-size: 0.95rem; }
+    .player-name { font-size: 0.95rem; }
+    .player-progress { font-size: 0.6rem; }
+    .score-box { padding: 4px 9px; }
+    .score-box .val { font-size: 1.3rem; }
+    .score-box .lbl { font-size: 0.45rem; }
+
+    .card { width: 38px; height: 54px; font-size: 1.25rem; border-radius: 5px; }
+    .card.num-10, .card.num-11, .card.num-12 { font-size: 0.95rem; }
+    .card.mod, .card.mod.mult { font-size: 0.78rem; }
+    .card.action { font-size: 0.42rem; padding: 3px; }
+    .card-zone { min-height: 58px; gap: 3px; }
+    .divider { height: 36px; }
+    .player-card.busted::after { font-size: 2rem; }
+    .player-card.stayed::after { font-size: 2rem; }
+
+    /* Reveal smaller */
+    .reveal-stage { width: 180px; height: 250px; }
+    .reveal-face-content { font-size: 5.5rem; }
+    .reveal-face.flipped.fc-mod .reveal-face-content { font-size: 3.5rem; }
+    .reveal-face.flipped.fc-action .reveal-face-content { font-size: 1.7rem; padding: 12px; }
+    .reveal-back-logo .l1 { font-size: 2.8rem; }
+    .reveal-back-logo .l2 { font-size: 3.8rem; }
+  }
+
+  /* ═══════════════════════════════════════
+     TABLET / LAPTOP / LANDSCAPE — Multi-Column Layout
+     ═══════════════════════════════════════ */
+  @media (min-width: 700px) {
+    body { padding: 16px; }
+    .wrap { max-width: 1600px; }
+
+    /* Action-Zone: bleibt oben, vollbreit */
+    .action-zone {
+      grid-template-columns: 1fr auto;
+      padding: 16px 22px;
+      margin-bottom: 28px;
+    }
+    .action-btns {
+      display: flex;
+      gap: 10px;
+    }
+    .who-name { font-size: 1.6rem; }
+    .active-avatar { width: 44px; height: 44px; font-size: 1.3rem; }
+    .stat-mini .val { font-size: 1.15rem; }
+    .stat-mini .lbl { font-size: 0.55rem; }
+    .stat-mini { padding: 6px 12px; }
+    .btn-hit { font-size: 1.15rem; padding: 18px 32px; }
+    .btn-stay { font-size: 0.9rem; padding: 18px 26px; }
+
+    /* Tableau: 2 Spalten ab 700px, 3 ab 1000px, 4 ab 1400px */
+    .tableau {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .player-card {
+      padding: 14px 16px;
+      min-height: 160px;
+    }
+    .player-avatar { width: 44px; height: 44px; font-size: 1.2rem; }
+    .player-name { font-size: 1.15rem; }
+    .player-progress { font-size: 0.7rem; }
+    .score-box { padding: 6px 12px; }
+    .score-box .val { font-size: 1.6rem; }
+    .score-box .lbl { font-size: 0.52rem; }
+
+    .card { width: 50px; height: 70px; font-size: 1.6rem; }
+    .card.num-10, .card.num-11, .card.num-12 { font-size: 1.3rem; }
+    .card.mod, .card.mod.mult { font-size: 1rem; }
+    .card.action { font-size: 0.55rem; padding: 5px; }
+    .card-zone { min-height: 76px; gap: 6px; }
+    .divider { height: 48px; }
+
+    .player-card.busted::after { font-size: 3rem; }
+    .player-card.stayed::after { font-size: 3.2rem; }
+
+    /* Reveal größer */
+    .reveal-stage { width: 280px; height: 390px; }
+    .reveal-face-content { font-size: 9rem; }
+    .reveal-face.flipped.fc-mod .reveal-face-content { font-size: 5.5rem; }
+    .reveal-face.flipped.fc-action .reveal-face-content { font-size: 2.8rem; padding: 18px; }
+    .reveal-back-logo .l1 { font-size: 4.2rem; }
+    .reveal-back-logo .l2 { font-size: 5.8rem; }
+  }
+
+  @media (min-width: 1000px) {
+    .tableau { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* Bei 4-8 Spielern auf breiten Screens: 4 Spalten damit alle gleichzeitig sichtbar */
+  @media (min-width: 1300px) {
+    .tableau { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .player-card { padding: 12px 14px; }
+    .card { width: 44px; height: 62px; font-size: 1.4rem; }
+    .card.num-10, .card.num-11, .card.num-12 { font-size: 1.1rem; }
+  }
+
+  /* ═══════════════════════════════════════
+     MOBILE LANDSCAPE — Sidebar-Layout
+     Wenig Höhe, viel Breite → Buttons & Info nach RECHTS
+     ═══════════════════════════════════════ */
+  @media (orientation: landscape) and (max-height: 500px) {
+    body { padding: 6px; }
+    header {
+      margin-bottom: 6px;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo {
+      font-size: 1.3rem;
+      transform: rotate(-1deg);
+      text-shadow: 2px 2px 0 var(--gold);
+    }
+    .header-btns { gap: 5px; }
+    .btn { padding: 5px 9px; font-size: 0.65rem; }
+
+    /* Game-Container wird 2-spaltig: links Spieler, rechts Aktions-Sidebar */
+    #game {
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      grid-template-rows: auto 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+    .info-bar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      margin-bottom: 0;
+      gap: 4px;
+    }
+    .info-pill { font-size: 0.6rem; padding: 3px 8px; }
+
+    /* Tableau: Spalte 1, Reihe 2 */
+    .tableau {
+      grid-column: 1;
+      grid-row: 2;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 8px;
+      align-content: stretch;
+    }
+    .player-card { padding: 10px 12px; min-height: 0; display: flex; flex-direction: column; }
+    .player-head { gap: 8px; margin-bottom: 6px; margin-top: 2px; }
+    .player-avatar { width: 38px; height: 38px; font-size: 1.05rem; border-width: 2.5px; }
+    .player-name { font-size: 1.05rem; }
+    .player-progress { font-size: 0.7rem; margin-top: 3px; }
+    .score-box { padding: 5px 9px; }
+    .score-box .val { font-size: 1.4rem; }
+    .score-box .lbl { font-size: 0.5rem; margin-bottom: 2px; }
+    .player-scores { border-width: 2px; }
+
+    .card-zone { flex: 1; min-height: 0; gap: 4px; padding: 4px 0; }
+    .card { width: 36px; height: 52px; font-size: 1.15rem; border-width: 2px; }
+    .card.num-10, .card.num-11, .card.num-12 { font-size: 0.9rem; }
+    .card.mod, .card.mod.mult { font-size: 0.75rem; }
+    .card.action { font-size: 0.4rem; padding: 3px; }
+    .divider { height: 36px; }
+    .flip7-bar { height: 4px; margin-top: 5px; }
+    .sc-badge { width: 20px; height: 20px; font-size: 0.7rem; top: 8px; right: 8px; }
+
+    .player-card.busted::after { font-size: 2rem; }
+    .player-card.stayed::after { font-size: 2.4rem; }
+    .player-card.frozen::after { font-size: 3rem; }
+
+    /* Action-Sidebar rechts — kompakt vertical */
+    .action-zone {
+      grid-column: 2;
+      grid-row: 2;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto;
+      padding: 8px 10px;
+      margin-bottom: 0;
+      gap: 8px;
+      position: sticky;
+      top: 6px;
+    }
+    .action-zone::after { display: none; }
+    .turn-info { gap: 4px; }
+    .who-row { gap: 6px; }
+    .active-avatar { width: 30px; height: 30px; font-size: 0.85rem; border-width: 2px; }
+    .who-label { font-size: 0.52rem; }
+    .who-name { font-size: 0.95rem; margin-top: 1px; }
+    .turn-stats { gap: 4px; }
+    .stat-mini { padding: 3px 6px; }
+    .stat-mini .lbl { font-size: 0.42rem; }
+    .stat-mini .val { font-size: 0.78rem; }
+
+    /* Buttons untereinander, vollbreit, weiterhin auffällig */
+    .action-btns {
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+    .btn-hit {
+      font-size: 0.85rem;
+      padding: 12px 14px;
+      letter-spacing: 0.06em;
+      box-shadow:
+        3px 3px 0 var(--ink),
+        0 0 18px rgba(184, 83, 74, 0.5),
+        inset 0 2px 6px rgba(255,255,255,0.3),
+        inset 0 -3px 8px rgba(0,0,0,0.25);
+    }
+    .btn-stay {
+      font-size: 0.7rem;
+      padding: 10px 14px;
+    }
+
+    /* Reveal noch kleiner — passt auf Landscape-Höhe */
+    .reveal-stage { width: 140px; height: 200px; }
+    .reveal-face-content { font-size: 4.5rem; }
+    .reveal-face.flipped.fc-mod .reveal-face-content { font-size: 2.8rem; }
+    .reveal-face.flipped.fc-action .reveal-face-content { font-size: 1.4rem; padding: 8px; }
+    .reveal-back-logo .l1 { font-size: 2.2rem; }
+    .reveal-back-logo .l2 { font-size: 3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">FLIP<span>7</span></div>
+    <div class="header-btns">
+      <button class="btn" onclick="showRules()">Regeln</button>
+      <button class="btn" onclick="newGame()">Neues Spiel</button>
+    </div>
+  </header>
+
+  <div id="game" class="hidden">
+    <div class="info-bar">
+      <div class="info-pill">Ziel: <span id="targetScore">200</span></div>
+      <div class="info-pill">Runde <span id="roundNum">1</span></div>
+      <div class="info-pill">Deck: <span id="deckCount">94</span></div>
+    </div>
+
+    <div class="action-zone">
+      <div class="turn-info">
+        <div class="who-row">
+          <span class="active-avatar" id="activeAvatar">?</span>
+          <div class="who-text">
+            <span class="who-label">▸ Am Zug</span>
+            <span class="who-name" id="activeName">—</span>
+          </div>
+        </div>
+        <div class="turn-stats">
+          <div class="stat-mini stake">
+            <span class="lbl">Im Pot</span>
+            <span class="val" id="atStake">0</span>
+          </div>
+          <div class="stat-mini risk" id="riskBlock">
+            <span class="lbl">Bust-Risiko</span>
+            <span class="val" id="bustRisk">0%</span>
+          </div>
+          <div class="stat-mini sc" id="scBlock" style="display:none">
+            <span class="lbl">2. Chance</span>
+            <span class="val">🛡</span>
+          </div>
+        </div>
+      </div>
+      <div class="action-btns">
+        <button class="btn-stay" id="stayBtn" onclick="stay()">Stay</button>
+        <button class="btn-hit" id="hitBtn" onclick="hit()">FLIP!</button>
+      </div>
+    </div>
+
+    <div class="tableau" id="tableau"></div>
+  </div>
+</div>
+
+<!-- Reveal Overlay -->
+<div class="reveal-overlay" id="revealOverlay">
+  <div class="reveal-stage" id="revealStage">
+    <div class="reveal-face" id="revealFace">
+      <div class="reveal-back-logo">
+        <span class="l1">FLIP</span>
+        <span class="l2">7</span>
+      </div>
+      <div class="reveal-face-content" id="revealContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Setup -->
+<div class="modal-bg show" id="setupModal">
+  <div class="modal">
+    <h2>🎲 Spieler anlegen</h2>
+    <p style="font-size: 0.85rem;">2-8 Spieler — klicke auf den Kreis für die Farbwahl</p>
+    <div class="setup-input">
+      <input type="text" id="playerNameInput" placeholder="Spielername..." maxlength="14">
+      <button class="btn" onclick="addPlayer()" style="background:var(--ink);color:var(--paper)">+ Hinzu</button>
+    </div>
+    <div class="player-list" id="playerList"></div>
+    <h3>Punkteziel</h3>
+    <div class="target-select" id="targetSelect">
+      <div class="target-opt" data-t="100">100</div>
+      <div class="target-opt sel" data-t="200">200</div>
+      <div class="target-opt" data-t="300">300</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-hit" onclick="startGame()" id="startBtn" disabled style="width:100%">LOS GEHT'S!</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="actionModal">
+  <div class="modal">
+    <h2 id="actionTitle">Aktion</h2>
+    <p id="actionDesc"></p>
+    <div class="player-list" id="actionTargets"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="rulesModal">
+  <div class="modal">
+    <h2>🎰 So spielst du Flip 7</h2>
+    <p><strong>Ziel:</strong> Erreiche als Erster die Zielpunktzahl.</p>
+    <h3>Ablauf</h3>
+    <ul>
+      <li>Reihum zieht jeder <strong>eine Karte</strong> (FLIP) oder bleibt stehen (Stay).</li>
+      <li>Wer Stay sagt, sichert seine Punkte aus dieser Runde.</li>
+      <li>Wird eine Zahl gezogen, die der Spieler schon hat (Duplikat) ohne Second Chance: <strong>BUST</strong> → 0 Punkte für die Runde.</li>
+      <li>7 verschiedene Zahlen gesammelt = <strong>FLIP 7</strong> → +15 Bonus und die Runde endet sofort.</li>
+    </ul>
+    <h3>Karten (94 total)</h3>
+    <ul>
+      <li><strong>Zahlen 0-12:</strong> Anzahl im Deck = Wert (12× die 12, 11× die 11, ...)</li>
+      <li><strong>+2/+4/+6/+8/+10:</strong> wird als Bonus zur Rundensumme addiert</li>
+      <li><strong>×2:</strong> verdoppelt die Summe aller Zahlenkarten (Bonus kommt danach drauf)</li>
+      <li><strong>Freeze:</strong> ein Spieler deiner Wahl muss aussetzen — als hätte er Stay gesagt</li>
+      <li><strong>Flip Three:</strong> ein Spieler deiner Wahl muss sofort 3 Karten am Stück ziehen</li>
+      <li><strong>Second Chance:</strong> fängt einmalig einen Bust ab. Wer schon eine hat, muss sie weitergeben.</li>
+    </ul>
+    <div class="modal-actions">
+      <button class="btn" onclick="hideRules()">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// 8 deutlich unterscheidbare Spielerfarben (mittlere Sättigung, gut sichtbar gegen den dezenten BG)
+const PALETTE = [
+  { color: '#D94F5C' },  // erdiges rot
+  { color: '#5B7DB1' },  // mittleres blau
+  { color: '#5C9F6E' },  // moosgrün
+  { color: '#E08A3C' },  // orange
+  { color: '#8E5BAB' },  // lavendel/violett
+  { color: '#D67BA8' },  // altrosa
+  { color: '#4FA8AD' },  // petrol
+  { color: '#C9A648' },  // mostrich gold
+];
+
+let state = {
+  players: [], targetScore: 200,
+  currentIdx: 0, roundNum: 1, roundStartIdx: 0,
+  deck: [], discard: [],
+  flip7Triggered: false, busy: false,
+};
+
+function buildDeck() {
+  const deck = [];
+  for (let n = 0; n <= 12; n++) {
+    const count = n === 0 ? 1 : n;
+    for (let i = 0; i < count; i++) deck.push({ type: 'number', value: n });
+  }
+  deck.push({ type: 'mod', value: 2 });
+  deck.push({ type: 'mod', value: 4 });
+  deck.push({ type: 'mod', value: 6 });
+  deck.push({ type: 'mod', value: 8 });
+  deck.push({ type: 'mod', value: 10 });
+  deck.push({ type: 'mod', value: 'x2' });
+  for (let i = 0; i < 3; i++) {
+    deck.push({ type: 'action', value: 'freeze' });
+    deck.push({ type: 'action', value: 'flip3' });
+    deck.push({ type: 'action', value: 'second' });
+  }
+  return shuffle(deck);
+}
+function shuffle(a) {
+  const arr = a.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function drawCard() {
+  if (state.deck.length === 0) {
+    state.deck = shuffle(state.discard);
+    state.discard = [];
+  }
+  return state.deck.pop();
+}
+
+function newPlayer(name, paletteIdx) {
+  return {
+    name,
+    color: PALETTE[paletteIdx].color,
+    initial: name.charAt(0).toUpperCase(),
+    total: 0,
+    numbers: [], mods: [], actions: [],
+    hasSecondChance: false,
+    busted: false, stayed: false, frozen: false,
+    lastCardId: null,
+  };
+}
+
+function addPlayer() {
+  const input = document.getElementById('playerNameInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.players.length >= 8) { showToast('Max 8 Spieler'); return; }
+  if (state.players.find(p => p.name === name)) { showToast('Name existiert'); return; }
+  const used = new Set(state.players.map(p => p.color));
+  const free = PALETTE.find(e => !used.has(e.color));
+  const colorIdx = free ? PALETTE.indexOf(free) : 0;
+  state.players.push(newPlayer(name, colorIdx));
+  input.value = '';
+  input.focus();
+  renderPlayerList();
+}
+function removePlayer(idx) {
+  state.players.splice(idx, 1);
+  renderPlayerList();
+}
+function renderPlayerList() {
+  const list = document.getElementById('playerList');
+  list.innerHTML = state.players.map((p, i) =>
+    `<div class="player-item">
+      <span style="display:flex;align-items:center">
+        <span class="item-avatar color-pick" style="background:${p.color}" onclick="openColorPicker(${i})" title="Farbe wählen">${p.initial}</span>
+        ${escapeHtml(p.name)}
+      </span>
+      <button class="remove-btn" onclick="removePlayer(${i})">✕</button>
+    </div>`
+  ).join('');
+  document.getElementById('startBtn').disabled = state.players.length < 2;
+}
+
+function openColorPicker(playerIdx) {
+  const player = state.players[playerIdx];
+  const usedColors = state.players.filter((_, i) => i !== playerIdx).map(p => p.color);
+  const swatches = PALETTE.map((entry) => {
+    const isUsed = usedColors.includes(entry.color);
+    const isCurrent = entry.color === player.color;
+    return `<div class="color-swatch${isUsed ? ' used' : ''}${isCurrent ? ' current' : ''}"
+      style="background:${entry.color}"
+      onclick="${isUsed ? '' : `pickColor(${playerIdx}, '${entry.color}')`}"></div>`;
+  }).join('');
+  document.getElementById('actionTitle').textContent = `🎨 Farbe für ${player.name}`;
+  document.getElementById('actionDesc').innerHTML = '';
+  document.getElementById('actionTargets').innerHTML =
+    `<div class="color-grid">${swatches}</div>
+     <div style="display:flex;justify-content:center;margin-top:12px">
+       <button class="btn" onclick="closeActionModal()">Abbrechen</button>
+     </div>`;
+  document.getElementById('actionModal').classList.add('show');
+}
+
+function pickColor(playerIdx, color) {
+  state.players[playerIdx].color = color;
+  closeActionModal();
+  renderPlayerList();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.id === 'playerNameInput') addPlayer();
+});
+document.querySelectorAll('#targetSelect .target-opt').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#targetSelect .target-opt').forEach(o => o.classList.remove('sel'));
+    el.classList.add('sel');
+    state.targetScore = parseInt(el.dataset.t);
+  });
+});
+
+function startGame() {
+  if (state.players.length < 2) return;
+  state.deck = buildDeck();
+  state.discard = [];
+  state.currentIdx = 0;
+  state.roundStartIdx = 0;
+  state.roundNum = 1;
+  state.flip7Triggered = false;
+  state.busy = false;
+  document.getElementById('setupModal').classList.remove('show');
+  document.getElementById('game').classList.remove('hidden');
+  renderAll();
+}
+
+function newGame() {
+  state = {
+    players: [], targetScore: 200,
+    currentIdx: 0, roundNum: 1, roundStartIdx: 0,
+    deck: [], discard: [],
+    flip7Triggered: false, busy: false,
+  };
+  document.getElementById('game').classList.add('hidden');
+  document.getElementById('setupModal').classList.add('show');
+  document.getElementById('actionModal').classList.remove('show');
+  document.getElementById('playerNameInput').value = '';
+  renderPlayerList();
+}
+
+function activePlayer() { return state.players[state.currentIdx]; }
+function isActiveAvailable(p) { return !p.busted && !p.stayed && !p.frozen; }
+
+function advanceToNext() {
+  if (state.flip7Triggered) { endRound(); return; }
+  const stillIn = state.players.filter(isActiveAvailable).length;
+  if (stillIn === 0) { endRound(); return; }
+  const n = state.players.length;
+  for (let i = 1; i <= n; i++) {
+    const idx = (state.currentIdx + i) % n;
+    if (isActiveAvailable(state.players[idx])) {
+      state.currentIdx = idx;
+      state.players.forEach(p => p.lastCardId = null);
+      state.busy = false;
+      renderAll();
+      return;
+    }
+  }
+  endRound();
+}
+
+function hit() {
+  if (state.busy) return;
+  const p = activePlayer();
+  if (!isActiveAvailable(p)) return;
+  state.busy = true;
+  drawForPlayer(p, () => { advanceToNext(); });
+}
+
+function stay() {
+  if (state.busy) return;
+  const p = activePlayer();
+  if (!isActiveAvailable(p)) return;
+  if (p.numbers.length === 0) { showToast('Erst FLIP zum Starten'); return; }
+  state.busy = true;
+  p.stayed = true;
+  showToast(`💰 ${p.name} sichert ${calcRoundScore(p)}`);
+  renderAll();
+  setTimeout(() => advanceToNext(), 700);
+}
+
+// ──── REVEAL ANIMATION ────
+// Total: 900ms. Flip-Moment (scale-X = 0) bei 50% = 450ms.
+const REVEAL_TOTAL = 900;
+const REVEAL_FLIP_AT = 450;
+
+function playReveal(card, player) {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('revealOverlay');
+    const oldStage = document.getElementById('revealStage');
+
+    // KLON-TRICK: Stage durch frischen Klon ersetzen.
+    // Das resettet alle CSS-Animations garantiert und sicher.
+    const newStage = oldStage.cloneNode(true);
+    oldStage.parentNode.replaceChild(newStage, oldStage);
+
+    const face = newStage.querySelector('.reveal-face');
+    const content = newStage.querySelector('.reveal-face-content');
+
+    // Sicherstellen dass face wieder Rückseite zeigt (sollte durch clone schon der Fall sein)
+    face.classList.remove('flipped', 'fc-mod', 'fc-mult', 'fc-action', 'fc-freeze', 'fc-flip3', 'fc-second');
+    for (let n = 0; n <= 12; n++) face.classList.remove('fc-num-' + n);
+    content.innerHTML = '';
+
+    // Spielerfarbe für Glow
+    newStage.style.setProperty('--reveal-color', player.color);
+
+    overlay.classList.add('show');
+
+    // Inhalt wechseln exakt im scale-X = 0 Moment
+    const flipTimer = setTimeout(() => {
+      face.classList.add('flipped');
+      if (card.type === 'number') {
+        face.classList.add('fc-num-' + card.value);
+        content.textContent = card.value;
+      } else if (card.type === 'mod') {
+        face.classList.add('fc-mod');
+        if (card.value === 'x2') { face.classList.add('fc-mult'); content.textContent = '×2'; }
+        else content.textContent = '+' + card.value;
+      } else if (card.type === 'action') {
+        face.classList.add('fc-action');
+        if (card.value === 'freeze') { face.classList.add('fc-freeze'); content.innerHTML = '❄<br>FREEZE'; }
+        else if (card.value === 'flip3') { face.classList.add('fc-flip3'); content.innerHTML = '🎯<br>FLIP<br>THREE'; }
+        else if (card.value === 'second') { face.classList.add('fc-second'); content.innerHTML = '🛡<br>SECOND<br>CHANCE'; }
+      }
+    }, REVEAL_FLIP_AT);
+
+    // Ende der Animation
+    const endTimer = setTimeout(() => {
+      overlay.classList.remove('show');
+      resolve();
+    }, REVEAL_TOTAL);
+  });
+}
+
+function drawForPlayer(p, onComplete) {
+  const card = drawCard();
+  if (!card) { onComplete(); return; }
+
+  if (card.type === 'action') {
+    playReveal(card, p).then(() => {
+      handleAction(p, card, onComplete);
+    });
+    return;
+  }
+
+  if (card.type === 'mod') {
+    playReveal(card, p).then(() => {
+      p.mods.push(card);
+      state.discard.push(card);
+      p.lastCardId = 'mod-' + (p.mods.length - 1);
+      renderAll();
+      showToast(`${p.name}: ${card.value === 'x2' ? '×2 MULTIPLIER!' : '+' + card.value + ' BONUS'}`);
+      setTimeout(onComplete, 550);
+    });
+    return;
+  }
+
+  handleNumber(p, card, onComplete);
+}
+
+function handleNumber(p, card, done) {
+  const dup = p.numbers.includes(card.value);
+  playReveal(card, p).then(() => {
+    if (dup) {
+      if (p.hasSecondChance) {
+        p.hasSecondChance = false;
+        p.actions = p.actions.filter(a => a.value !== 'second');
+        state.discard.push(card);
+        showToast(`🛡 Second Chance rettet ${p.name}!`, 'flip7');
+        renderAll();
+        setTimeout(done, 900);
+      } else {
+        p.numbers.push(card.value);
+        p.lastCardId = 'num-' + (p.numbers.length - 1);
+        renderAll();
+        setTimeout(() => {
+          p.busted = true;
+          p.numbers.forEach(v => state.discard.push({type:'number', value:v}));
+          p.mods.forEach(m => state.discard.push(m));
+          p.actions.forEach(a => state.discard.push(a));
+          showToast(`💥 BUST — ${p.name}`, 'bust');
+          renderAll();
+          setTimeout(done, 1100);
+        }, 500);
+      }
+    } else {
+      p.numbers.push(card.value);
+      p.lastCardId = 'num-' + (p.numbers.length - 1);
+      renderAll();
+      showToast(`${p.name} → ${card.value}`);
+      if (p.numbers.length === 7) {
+        state.flip7Triggered = true;
+        showToast(`🎰 FLIP 7! ${p.name} +15`, 'flip7');
+        setTimeout(() => { renderAll(); done(); }, 1400);
+        return;
+      }
+      state.discard.push(card);
+      setTimeout(done, 550);
+    }
+  });
+}
+
+function handleAction(p, card, done) {
+  if (card.value === 'second') {
+    if (!p.hasSecondChance) {
+      p.hasSecondChance = true;
+      p.actions.push(card);
+      p.lastCardId = 'act-' + (p.actions.length - 1);
+      showToast(`🛡 ${p.name} bekommt Second Chance`);
+      renderAll();
+      setTimeout(done, 700);
+    } else {
+      const others = state.players.filter(o => o !== p && isActiveAvailable(o));
+      if (others.length === 0) {
+        state.discard.push(card);
+        showToast(`Second Chance verfällt`);
+        renderAll();
+        setTimeout(done, 700);
+      } else {
+        openActionModal('🛡 Second Chance weitergeben', `${p.name} hat schon eine. Wähle Empfänger:`, others, (target) => {
+          target.hasSecondChance = true;
+          target.actions.push(card);
+          showToast(`${p.name} → ${target.name}: 🛡`);
+          closeActionModal();
+          renderAll();
+          setTimeout(done, 700);
+        });
+      }
+    }
+    return;
+  }
+  if (card.value === 'freeze') {
+    const eligible = state.players.filter(o => isActiveAvailable(o));
+    openActionModal('❄ Freeze', `${p.name} zieht Freeze. Wen soll's einfrieren? (Der Spieler setzt für diese Runde aus)`, eligible, (target) => {
+      target.frozen = true;
+      state.discard.push(card);
+      showToast(`❄ ${target.name} FROZEN`);
+      closeActionModal();
+      renderAll();
+      setTimeout(done, 800);
+    });
+    return;
+  }
+  if (card.value === 'flip3') {
+    const eligible = state.players.filter(o => isActiveAvailable(o));
+    openActionModal('🎯 Flip Three', `${p.name} zieht Flip Three. Wer muss 3 Karten am Stück ziehen?`, eligible, (target) => {
+      state.discard.push(card);
+      closeActionModal();
+      showToast(`🎯 ${target.name}: TRIPLE FLIP!`);
+      renderAll();
+      executeFlipThree(target, 3, done);
+    });
+    return;
+  }
+}
+
+function executeFlipThree(target, remaining, onAllDone) {
+  if (remaining <= 0 || !isActiveAvailable(target) || state.flip7Triggered) {
+    setTimeout(onAllDone, 400);
+    return;
+  }
+  setTimeout(() => {
+    drawForPlayer(target, () => {
+      executeFlipThree(target, remaining - 1, onAllDone);
+    });
+  }, 400);
+}
+
+function calcRoundScore(p) {
+  if (p.busted) return 0;
+  const numSum = p.numbers.reduce((a, b) => a + b, 0);
+  const hasX2 = p.mods.some(m => m.value === 'x2');
+  const modBonus = p.mods.filter(m => m.value !== 'x2').reduce((a, m) => a + m.value, 0);
+  let score = (hasX2 ? numSum * 2 : numSum) + modBonus;
+  if (p.numbers.length === 7) score += 15;
+  return score;
+}
+
+function endRound() {
+  state.busy = true;
+  state.players.forEach(p => { p.total += calcRoundScore(p); });
+
+  const summary = state.players.map(p => {
+    const rs = calcRoundScore(p);
+    const status = p.busted ? '💥' : (p.numbers.length === 7 ? '🎰' : (p.frozen ? '❄' : '✓'));
+    return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0">
+      <span class="item-avatar" style="background:${p.color}">${p.initial}</span>
+      <strong>${escapeHtml(p.name)}</strong>
+      <span style="margin-left:auto;font-family:'JetBrains Mono',monospace">+${rs} ${status} → ${p.total}</span>
+    </div>`;
+  }).join('');
+
+  const winners = state.players.filter(p => p.total >= state.targetScore);
+  if (winners.length > 0) {
+    winners.sort((a, b) => b.total - a.total);
+    showEndGameModal(winners[0], summary);
+    return;
+  }
+
+  state.players.forEach(p => {
+    p.numbers = []; p.mods = []; p.actions = [];
+    p.hasSecondChance = false;
+    p.busted = false; p.stayed = false; p.frozen = false;
+    p.lastCardId = null;
+  });
+  state.roundNum++;
+  state.flip7Triggered = false;
+  state.roundStartIdx = (state.roundStartIdx + 1) % state.players.length;
+  state.currentIdx = state.roundStartIdx;
+  showRoundSummary(summary);
+}
+
+function showRoundSummary(summary) {
+  document.getElementById('actionTitle').textContent = `🎲 Runde ${state.roundNum - 1} beendet`;
+  document.getElementById('actionDesc').innerHTML = summary;
+  document.getElementById('actionTargets').innerHTML =
+    `<div style="display:flex;justify-content:center;margin-top:12px">
+      <button class="btn-hit" onclick="continueAfterRound()" style="width:100%">NÄCHSTE RUNDE</button>
+    </div>`;
+  document.getElementById('actionModal').classList.add('show');
+}
+function continueAfterRound() {
+  document.getElementById('actionModal').classList.remove('show');
+  state.busy = false;
+  renderAll();
+}
+
+function showEndGameModal(winner, summary) {
+  document.getElementById('actionTitle').textContent = `🏆 ${winner.name} gewinnt!`;
+  const standings = state.players
+    .slice()
+    .sort((a, b) => b.total - a.total)
+    .map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0">
+      <strong style="width:24px">#${i+1}</strong>
+      <span class="item-avatar" style="background:${p.color}">${p.initial}</span>
+      <strong>${escapeHtml(p.name)}</strong>
+      <span style="margin-left:auto;font-family:'JetBrains Mono',monospace">${p.total}</span>
+    </div>`)
+    .join('');
+  document.getElementById('actionDesc').innerHTML =
+    `<h3>Letzte Runde</h3>${summary}<h3>Endstand</h3>${standings}`;
+  document.getElementById('actionTargets').innerHTML =
+    `<div style="display:flex;justify-content:center;margin-top:12px">
+      <button class="btn-hit" onclick="newGame()" style="width:100%">REVANCHE</button>
+    </div>`;
+  document.getElementById('actionModal').classList.add('show');
+  showToast(`🏆 ${winner.name} gewinnt!`, 'win');
+}
+
+function renderAll() {
+  if (state.players.length === 0) return;
+  const p = activePlayer();
+  document.getElementById('targetScore').textContent = state.targetScore;
+  document.getElementById('roundNum').textContent = state.roundNum;
+  document.getElementById('deckCount').textContent = state.deck.length;
+  document.getElementById('activeName').textContent = p.name;
+  document.getElementById('activeName').style.color = p.color;
+  const aa = document.getElementById('activeAvatar');
+  aa.textContent = p.initial;
+  aa.style.background = p.color;
+
+  document.getElementById('atStake').textContent = calcRoundScore(p);
+  const remaining = state.deck;
+  const dupCount = remaining.filter(c => c.type === 'number' && p.numbers.includes(c.value)).length;
+  const total = remaining.length || 1;
+  const bustPct = p.hasSecondChance ? 0 : Math.round((dupCount / total) * 100);
+  document.getElementById('bustRisk').textContent = bustPct + '%';
+  const riskBlock = document.getElementById('riskBlock');
+  riskBlock.classList.toggle('high', bustPct >= 35);
+  document.getElementById('scBlock').style.display = p.hasSecondChance ? '' : 'none';
+
+  const canAct = isActiveAvailable(p) && !state.busy;
+  document.getElementById('hitBtn').disabled = !canAct;
+  document.getElementById('stayBtn').disabled = !canAct || p.numbers.length === 0;
+
+  const tab = document.getElementById('tableau');
+  tab.innerHTML = state.players.map((pl, i) => renderPlayerCard(pl, i)).join('');
+}
+
+function renderPlayerCard(pl, idx) {
+  const isActive = idx === state.currentIdx && isActiveAvailable(pl);
+  let cls = 'player-card';
+  if (isActive) cls += ' active';
+  else if (pl.busted) cls += ' busted';
+  else if (pl.frozen) cls += ' frozen';
+  else if (pl.stayed) cls += ' stayed';
+
+  const colorStyle = `--p-color: ${pl.color}`;
+
+  const cardItems = [];
+  pl.numbers.forEach((v, i) => {
+    const isThis = pl.lastCardId === 'num-'+i;
+    cardItems.push(`<div class="card num-${v}${isThis ? ' just-drawn' : ''}">${v}</div>`);
+  });
+  if (pl.numbers.length > 0 && (pl.mods.length > 0 || pl.actions.length > 0)) {
+    cardItems.push('<div class="divider"></div>');
+  }
+  pl.mods.forEach((m, i) => {
+    const isThis = pl.lastCardId === 'mod-'+i;
+    const drawn = isThis ? ' just-drawn' : '';
+    if (m.value === 'x2') cardItems.push(`<div class="card mod mult${drawn}">×2</div>`);
+    else cardItems.push(`<div class="card mod${drawn}">+${m.value}</div>`);
+  });
+  pl.actions.forEach((a, i) => {
+    const isThis = pl.lastCardId === 'act-'+i;
+    const drawn = isThis ? ' just-drawn' : '';
+    if (a.value === 'second') cardItems.push(`<div class="card action second${drawn}">2ND<br>CHANCE</div>`);
+  });
+
+  const zoneCls = cardItems.length === 0 ? 'card-zone empty' : 'card-zone';
+  const zoneHtml = `<div class="${zoneCls}">${cardItems.join('')}</div>`;
+  const progress = Math.round((pl.numbers.length / 7) * 100);
+  const roundScore = calcRoundScore(pl);
+
+  return `<div class="${cls}" style="${colorStyle}">
+    ${pl.hasSecondChance ? '<div class="sc-badge">🛡</div>' : ''}
+    <div class="player-head">
+      <div class="player-avatar">${pl.initial}</div>
+      <div class="player-name-block">
+        <div class="player-name">${escapeHtml(pl.name)}</div>
+        <div class="player-progress">${pl.numbers.length}/7 Karten</div>
+      </div>
+      <div class="player-scores">
+        <div class="score-box total">
+          <span class="lbl">Total</span>
+          <span class="val">${pl.total}</span>
+        </div>
+        <div class="score-box round${roundScore === 0 ? ' zero' : ''}">
+          <span class="lbl">Runde</span>
+          <span class="val">+${roundScore}</span>
+        </div>
+      </div>
+    </div>
+    ${zoneHtml}
+    <div class="flip7-bar"><div class="flip7-bar-fill" style="width: ${progress}%"></div></div>
+  </div>`;
+}
+
+function openActionModal(title, desc, targets, onPick) {
+  document.getElementById('actionTitle').textContent = title;
+  document.getElementById('actionDesc').textContent = desc;
+  const list = document.getElementById('actionTargets');
+  list.innerHTML = targets.map((t) =>
+    `<div class="player-item" data-target="${state.players.indexOf(t)}" style="cursor:pointer">
+      <span><span class="item-avatar" style="background:${t.color}">${t.initial}</span>${escapeHtml(t.name)} — Σ ${t.total} (+${calcRoundScore(t)})${t.hasSecondChance ? ' 🛡' : ''}</span>
+      <button class="btn" style="font-size:0.65rem;padding:5px 10px">Wählen</button>
+    </div>`
+  ).join('');
+  list.querySelectorAll('.player-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = parseInt(el.dataset.target);
+      onPick(state.players[idx]);
+    });
+  });
+  document.getElementById('actionModal').classList.add('show');
+}
+function closeActionModal() {
+  document.getElementById('actionModal').classList.remove('show');
+}
+
+let toastTimer;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '');
+  requestAnimationFrame(() => t.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showRules() { document.getElementById('rulesModal').classList.add('show'); }
+function hideRules() { document.getElementById('rulesModal').classList.remove('show'); }
+
+renderPlayerList();
+</script>
+</body>
+</html>
